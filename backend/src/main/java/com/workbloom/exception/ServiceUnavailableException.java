@@ -1,4 +1,4 @@
-﻿package com.workbloom.exception;
+package com.workbloom.exception;
 
 /**
  * Thrown when a required upstream service (n8n workflow engine, the
