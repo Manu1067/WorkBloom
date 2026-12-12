@@ -1,3 +1,4 @@
+
 package com.workbloom.config;
 
 import java.util.Arrays;
@@ -25,21 +26,10 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    /*
-     * CORS allowed origins.
-     *
-     * Production:
-     * CORS_ALLOWED_ORIGINS=https://workbloom-frontend.onrender.com
-     *
-     * Local development fallback:
-     * http://localhost:3000,http://localhost:5173
-     */
     @Value("${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}")
     private String allowedOrigins;
 
-    public SecurityConfig(
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
-
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
@@ -53,18 +43,6 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        /*
-         * IMPORTANT:
-         *
-         * Use the origins supplied through CORS_ALLOWED_ORIGINS.
-         *
-         * This is required for the deployed Render frontend:
-         *
-         * https://workbloom-frontend.onrender.com
-         *
-         * We use allowed origin patterns so localhost and temporary
-         * Cloudflare Quick Tunnel URLs can also be supported.
-         */
         List<String> configuredOrigins = Arrays.stream(
                         allowedOrigins.split(","))
                 .map(String::trim)
@@ -83,7 +61,6 @@ public class SecurityConfig {
         ));
 
         configuration.setAllowedHeaders(List.of("*"));
-
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
@@ -99,26 +76,13 @@ public class SecurityConfig {
             HttpSecurity http) throws Exception {
 
         http
-
-                // =========================================================
-                // CORS
-                // =========================================================
-
                 .cors(cors ->
                         cors.configurationSource(
                                 corsConfigurationSource()
                         )
                 )
 
-                // =========================================================
-                // DISABLE CSRF
-                // =========================================================
-
                 .csrf(csrf -> csrf.disable())
-
-                // =========================================================
-                // JWT AUTHENTICATION IS STATELESS
-                // =========================================================
 
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(
@@ -126,102 +90,66 @@ public class SecurityConfig {
                         )
                 )
 
-                // =========================================================
-                // AUTHORIZATION RULES
-                // =========================================================
-
                 .authorizeHttpRequests(auth -> auth
 
-                        // =====================================================
                         // PUBLIC AUTH ENDPOINTS
-                        // =====================================================
-
                         .requestMatchers("/api/auth/**")
                         .permitAll()
 
-                        // =====================================================
-                        // STATIC DESTINATION IMAGES
-                        // =====================================================
+                        // PUBLIC RENDER HEALTH CHECK
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/actuator/health/**"
+                        )
+                        .permitAll()
 
+                        // STATIC DESTINATION IMAGES
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/images/**"
                         )
                         .permitAll()
 
-                        // =====================================================
                         // UPLOADED IMPACT ACTIVITY IMAGES
-                        // =====================================================
-
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/uploads/**"
                         )
                         .permitAll()
 
-                        // =====================================================
                         // IMPACT IMAGE UPLOAD
-                        // =====================================================
-
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/impact/events/image"
                         )
                         .hasAnyRole("HR", "ADMIN")
 
-                        // =====================================================
                         // SCHEDULE IMPACT INITIATIVE
-                        // =====================================================
-
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/impact/events"
                         )
                         .hasAnyRole("HR", "ADMIN")
 
-                        // =====================================================
-                        // DASHBOARD EMPLOYEE VIEW
-                        // =====================================================
-
+                        // EMPLOYEE DASHBOARD
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/dashboard/employee/**"
                         )
-                        .hasAnyRole(
-                                "ADMIN",
-                                "HR",
-                                "EMPLOYEE"
-                        )
+                        .hasAnyRole("ADMIN", "HR", "EMPLOYEE")
 
-                        // =====================================================
-                        // DASHBOARD ADMIN STATISTICS
-                        // =====================================================
-
+                        // ADMIN DASHBOARD
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/dashboard/admin"
                         )
-                        .hasAnyRole(
-                                "ADMIN",
-                                "HR"
-                        )
+                        .hasAnyRole("ADMIN", "HR")
 
-                        // =====================================================
                         // ANALYTICS
-                        // =====================================================
+                        .requestMatchers("/api/analytics/**")
+                        .hasAnyRole("ADMIN", "HR")
 
-                        .requestMatchers(
-                                "/api/analytics/**"
-                        )
-                        .hasAnyRole(
-                                "ADMIN",
-                                "HR"
-                        )
-
-                        // =====================================================
                         // TRAVEL, EVENTS, COMMUNITY, CHAT AND CLUBS
-                        // =====================================================
-
                         .requestMatchers(
                                 "/api/travel/**",
                                 "/api/events/**",
@@ -229,16 +157,9 @@ public class SecurityConfig {
                                 "/api/chat/**",
                                 "/api/clubs/**"
                         )
-                        .hasAnyRole(
-                                "ADMIN",
-                                "HR",
-                                "EMPLOYEE"
-                        )
+                        .hasAnyRole("ADMIN", "HR", "EMPLOYEE")
 
-                        // =====================================================
                         // EMPLOYEE MANAGEMENT
-                        // HR + ADMIN
-                        // =====================================================
 
                         // Create employee
                         .requestMatchers(
@@ -275,136 +196,81 @@ public class SecurityConfig {
                         )
                         .hasAnyRole("HR", "ADMIN")
 
-                        // =====================================================
                         // EMPLOYEE PROFILE
-                        // =====================================================
 
                         // View employee profile
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/employees/{id}"
                         )
-                        .hasAnyRole(
-                                "ADMIN",
-                                "HR",
-                                "EMPLOYEE"
-                        )
+                        .hasAnyRole("ADMIN", "HR", "EMPLOYEE")
 
                         // Update employee profile
                         .requestMatchers(
                                 HttpMethod.PUT,
                                 "/api/employees/{id}/profile"
                         )
-                        .hasAnyRole(
-                                "ADMIN",
-                                "HR",
-                                "EMPLOYEE"
-                        )
+                        .hasAnyRole("ADMIN", "HR", "EMPLOYEE")
 
-                        // =====================================================
                         // LEAVE MANAGEMENT
-                        // =====================================================
 
                         // Apply for leave
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/leaves"
                         )
-                        .hasAnyRole(
-                                "EMPLOYEE",
-                                "HR",
-                                "ADMIN"
-                        )
+                        .hasAnyRole("EMPLOYEE", "HR", "ADMIN")
 
                         // View employee's leaves
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/leaves/employee/**"
                         )
-                        .hasAnyRole(
-                                "EMPLOYEE",
-                                "HR",
-                                "ADMIN"
-                        )
+                        .hasAnyRole("EMPLOYEE", "HR", "ADMIN")
 
-                        // View ALL leaves
+                        // View all leaves
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/leaves"
                         )
-                        .hasAnyRole(
-                                "HR",
-                                "ADMIN"
-                        )
+                        .hasAnyRole("HR", "ADMIN")
 
                         // View specific leave
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/leaves/*"
                         )
-                        .hasAnyRole(
-                                "HR",
-                                "ADMIN"
-                        )
+                        .hasAnyRole("HR", "ADMIN")
 
                         // Approve leave
                         .requestMatchers(
                                 HttpMethod.PATCH,
                                 "/api/leaves/*/approve"
                         )
-                        .hasAnyRole(
-                                "HR",
-                                "ADMIN"
-                        )
+                        .hasAnyRole("HR", "ADMIN")
 
                         // Reject leave
                         .requestMatchers(
                                 HttpMethod.PATCH,
                                 "/api/leaves/*/reject"
                         )
-                        .hasAnyRole(
-                                "HR",
-                                "ADMIN"
-                        )
+                        .hasAnyRole("HR", "ADMIN")
 
                         // Cancel leave
                         .requestMatchers(
                                 HttpMethod.PATCH,
                                 "/api/leaves/*/cancel"
                         )
-                        .hasAnyRole(
-                                "EMPLOYEE",
-                                "HR",
-                                "ADMIN"
-                        )
+                        .hasAnyRole("EMPLOYEE", "HR", "ADMIN")
 
-                        // =====================================================
-                        // EVERYTHING ELSE
-                        // =====================================================
-
+                        // ALL OTHER ENDPOINTS REQUIRE AUTHENTICATION
                         .anyRequest()
                         .authenticated()
                 )
 
-                // =========================================================
-                // DISABLE BASIC AUTH
-                // =========================================================
+                .httpBasic(httpBasic -> httpBasic.disable())
 
-                .httpBasic(httpBasic ->
-                        httpBasic.disable()
-                )
-
-                // =========================================================
-                // DISABLE FORM LOGIN
-                // =========================================================
-
-                .formLogin(formLogin ->
-                        formLogin.disable()
-                )
-
-                // =========================================================
-                // JWT FILTER
-                // =========================================================
+                .formLogin(formLogin -> formLogin.disable())
 
                 .addFilterBefore(
                         jwtAuthenticationFilter,
