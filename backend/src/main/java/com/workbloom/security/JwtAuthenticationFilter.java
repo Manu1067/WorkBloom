@@ -1,3 +1,4 @@
+
 package com.workbloom.security;
 
 import java.io.IOException;
@@ -23,7 +24,8 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
+    private static final Logger log =
+            LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
@@ -37,6 +39,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+
+        String path = request.getServletPath();
+
+        return path.equals("/actuator/health")
+                || path.startsWith("/actuator/health/");
+    }
+
+    @Override
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
@@ -45,23 +56,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
 
-        log.debug("JWT filter: {} {}", request.getMethod(), request.getRequestURI());
+        log.debug("JWT filter: {} {}",
+                request.getMethod(),
+                request.getRequestURI());
 
-        // No Authorization header
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-
-            log.trace("No Bearer token found for {} {}", request.getMethod(), request.getRequestURI());
-
             filterChain.doFilter(request, response);
             return;
         }
 
-        // Extract JWT
         String token = authHeader.substring(7);
 
         try {
 
-            // Extract email from JWT
             String email = jwtService.extractEmail(token);
 
             if (email != null &&
@@ -71,14 +78,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 User user = userRepository.findByEmail(email)
                         .orElse(null);
 
-                if (user == null) {
-
-                    // Deliberately not logging the email at a level that
-                    // ends up in default prod logs - avoids leaking which
-                    // addresses are (or aren't) registered accounts.
-                    log.debug("JWT presented a token for an unknown account");
-
-                } else {
+                if (user != null) {
 
                     boolean valid =
                             jwtService.isTokenValid(token, email);
@@ -88,13 +88,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         List<String> authorities;
 
                         if (user.getRole() != null) {
-
                             authorities = List.of(
                                     "ROLE_" + user.getRole().name()
                             );
-
                         } else {
-
                             authorities = Collections.emptyList();
                         }
 
@@ -115,17 +112,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                         .buildDetails(request)
                         );
 
-                        SecurityContextHolder
-                                .getContext()
+                        SecurityContextHolder.getContext()
                                 .setAuthentication(authentication);
-
-                        log.debug("Authenticated request as {} with authorities {}",
-                                user.getEmail(), authorities);
-
-                    } else {
-
-                        log.debug("JWT rejected: valid={}, accountEnabled={}",
-                                valid, user.getEnabled());
                     }
                 }
             }
@@ -133,7 +121,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         } catch (Exception e) {
 
             log.warn("JWT processing failed: {}: {}",
-                    e.getClass().getSimpleName(), e.getMessage());
+                    e.getClass().getSimpleName(),
+                    e.getMessage());
         }
 
         filterChain.doFilter(request, response);
