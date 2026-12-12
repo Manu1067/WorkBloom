@@ -1,9 +1,13 @@
+
 /**
  * WorkBloom Centralized API Client
  * Intercepts, formats, and executes requests against the Spring Boot Backend.
+ *
+ * Local Docker:
+ * Browser -> /spring-api -> Nginx -> Spring Boot -> PostgreSQL
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://workbloom-backend.onrender.com/api';
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/spring-api';
 
 export class ApiError extends Error {
   constructor(message, status, data = null) {
@@ -18,12 +22,7 @@ export const getToken = () => localStorage.getItem('workbloom_token');
 export const getEmployeeId = () => localStorage.getItem('workbloom_employee');
 
 /**
- * Writes the REAL Employee id (resolved via GET /api/employees/me, see
- * AuthContext) into the same localStorage key every page already reads
- * via getEmployeeId(). This intentionally overwrites whatever setSession()
- * guessed at login time (AuthResponse.id is the auth User's id, a
- * different entity/ID sequence than Employee - see AuthContext for the
- * full explanation).
+ * Stores the REAL Employee ID resolved through GET /api/employees/me.
  */
 export const setEmployeeId = (employeeId) => {
   if (employeeId === null || employeeId === undefined) {
@@ -35,23 +34,31 @@ export const setEmployeeId = (employeeId) => {
 
 export const setSession = (payload) => {
   const token = payload?.token || payload?.accessToken || payload?.jwt;
+
   if (token) {
     localStorage.setItem('workbloom_token', token);
   }
-  
-  // Best-effort placeholder ONLY: AuthResponse has no employeeId field,
-  // so this may capture the auth User's id (a different entity/ID
-  // sequence than Employee) rather than the real employeeId. AuthContext
-  // immediately overwrites this via setEmployeeId() once it resolves the
-  // real value from GET /api/employees/me - see AuthContext.jsx.
-  const empId = payload?.employeeId || payload?.id || payload?.user?.employeeId || payload?.user?.id;
+
+  // Best-effort placeholder. AuthContext subsequently resolves
+  // and stores the actual Employee ID.
+  const empId =
+    payload?.employeeId ||
+    payload?.id ||
+    payload?.user?.employeeId ||
+    payload?.user?.id;
+
   if (empId) {
     localStorage.setItem('workbloom_employee', String(empId));
   }
 
   if (payload?.user) {
     localStorage.setItem('workbloom_user', JSON.stringify(payload.user));
-  } else if (payload && typeof payload === 'object' && !payload.token && !payload.accessToken) {
+  } else if (
+    payload &&
+    typeof payload === 'object' &&
+    !payload.token &&
+    !payload.accessToken
+  ) {
     localStorage.setItem('workbloom_user', JSON.stringify(payload));
   }
 };
@@ -66,20 +73,26 @@ export const clearSession = () => {
  * Core HTTP Request Wrapper
  */
 export async function request(endpoint, options = {}) {
-  const url = endpoint.startsWith('http') ? endpoint : `${BASE_URL}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
-  
+  const url = endpoint.startsWith('http')
+    ? endpoint
+    : `${BASE_URL}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
+
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
 
-  // FormData (multipart uploads) must NOT carry a JSON Content-Type: the
-  // browser has to set "multipart/form-data; boundary=..." itself.
-  if (typeof FormData !== 'undefined' && options.body instanceof FormData) {
+  // FormData must not carry a JSON Content-Type.
+  // The browser automatically sets multipart boundaries.
+  if (
+    typeof FormData !== 'undefined' &&
+    options.body instanceof FormData
+  ) {
     delete headers['Content-Type'];
   }
 
   const token = getToken();
+
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
@@ -89,15 +102,20 @@ export async function request(endpoint, options = {}) {
     headers,
   };
 
-  if (options.body && typeof options.body === 'object' && !(options.body instanceof FormData)) {
+  if (
+    options.body &&
+    typeof options.body === 'object' &&
+    !(options.body instanceof FormData)
+  ) {
     config.body = JSON.stringify(options.body);
   }
 
   try {
     const response = await fetch(url, config);
     const contentType = response.headers.get('content-type') || '';
-    
+
     let data = null;
+
     if (contentType.includes('application/json')) {
       data = await response.json();
     } else {
@@ -107,22 +125,40 @@ export async function request(endpoint, options = {}) {
 
     if (!response.ok) {
       const status = response.status;
-      let message = data?.message || data?.error || `Request failed with status ${status}`;
+
+      let message =
+        data?.message ||
+        data?.error ||
+        `Request failed with status ${status}`;
 
       if (status === 401) {
-        message = data?.message || 'Session expired. Please sign in again.';
+        message =
+          data?.message || 'Session expired. Please sign in again.';
+
         clearSession();
-        window.dispatchEvent(new CustomEvent('workbloom:unauthorized'));
+
+        window.dispatchEvent(
+          new CustomEvent('workbloom:unauthorized')
+        );
       } else if (status === 403) {
-        message = data?.message || 'You do not have permission to access this resource.';
+        message =
+          data?.message ||
+          'You do not have permission to access this resource.';
       } else if (status === 404) {
-        message = data?.message || 'Requested resource not found.';
+        message =
+          data?.message || 'Requested resource not found.';
       } else if (status === 409) {
-        message = data?.message || 'A conflict occurred with the current state.';
+        message =
+          data?.message ||
+          'A conflict occurred with the current state.';
       } else if (status === 500) {
-        message = data?.message || 'Server error. Please try again later.';
+        message =
+          data?.message ||
+          'Server error. Please try again later.';
       } else if (status === 503) {
-        message = data?.message || 'Service temporarily unavailable. Please try again later.';
+        message =
+          data?.message ||
+          'Service temporarily unavailable. Please try again later.';
       }
 
       throw new ApiError(message, status, data);
@@ -133,42 +169,76 @@ export async function request(endpoint, options = {}) {
     if (error instanceof ApiError) {
       throw error;
     }
-    throw new ApiError(error.message || 'Network error. Please check your connection.', 0);
+
+    throw new ApiError(
+      error.message || 'Network error. Please check your connection.',
+      0
+    );
   }
 }
 
+/**
+ * Centralized API methods
+ */
 export const apiClient = {
   get: (endpoint, params = null, options = {}) => {
     let url = endpoint;
+
     if (params) {
       const query = new URLSearchParams();
+
       Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
+        if (
+          value !== undefined &&
+          value !== null &&
+          value !== ''
+        ) {
           query.append(key, value);
         }
       });
+
       const queryString = query.toString();
+
       if (queryString) {
         url += (url.includes('?') ? '&' : '?') + queryString;
       }
     }
-    return request(url, { ...options, method: 'GET' });
+
+    return request(url, {
+      ...options,
+      method: 'GET',
+    });
   },
 
   post: (endpoint, body = null, options = {}) => {
-    return request(endpoint, { ...options, method: 'POST', body });
+    return request(endpoint, {
+      ...options,
+      method: 'POST',
+      body,
+    });
   },
 
   put: (endpoint, body = null, options = {}) => {
-    return request(endpoint, { ...options, method: 'PUT', body });
+    return request(endpoint, {
+      ...options,
+      method: 'PUT',
+      body,
+    });
   },
 
   patch: (endpoint, body = null, options = {}) => {
-    return request(endpoint, { ...options, method: 'PATCH', body });
+    return request(endpoint, {
+      ...options,
+      method: 'PATCH',
+      body,
+    });
   },
 
   delete: (endpoint, options = {}) => {
-    return request(endpoint, { ...options, method: 'DELETE' });
+    return request(endpoint, {
+      ...options,
+      method: 'DELETE',
+    });
   },
 };
 

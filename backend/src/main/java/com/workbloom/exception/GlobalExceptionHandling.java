@@ -1,4 +1,4 @@
-package com.workbloom.exception;
+﻿package com.workbloom.exception;
 
 import java.time.LocalDateTime;
 
@@ -175,7 +175,7 @@ public class GlobalExceptionHandling {
     }
 
     // =========================================================
-    // SERVICE UNAVAILABLE -> 503 (e.g. n8n / Ollama unreachable)
+    // SERVICE UNAVAILABLE -> 503 (e.g. n8n / Gemini integration unreachable)
     // =========================================================
 
     @ExceptionHandler(ServiceUnavailableException.class)
