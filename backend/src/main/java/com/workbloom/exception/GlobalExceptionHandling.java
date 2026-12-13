@@ -1,20 +1,26 @@
+
 package com.workbloom.exception;
 
 import java.time.LocalDateTime;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import org.springframework.security.access.AccessDeniedException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandling {
 
+    private static final Logger log =
+            LoggerFactory.getLogger(GlobalExceptionHandling.class);
+
     // =========================================================
-    // VALIDATION EXCEPTION
+    // VALIDATION EXCEPTION -> 400
     // =========================================================
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -42,7 +48,7 @@ public class GlobalExceptionHandling {
     }
 
     // =========================================================
-    // ACCESS DENIED (e.g. IDOR ownership check failures)
+    // ACCESS DENIED -> 403
     // =========================================================
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -80,11 +86,7 @@ public class GlobalExceptionHandling {
     }
 
     // =========================================================
-    // BAD REQUEST -> 400
-    // =========================================================
-
-    // =========================================================
-    // UPLOAD TOO LARGE -> 413 with a readable message
+    // UPLOAD TOO LARGE -> 413
     // =========================================================
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
@@ -101,6 +103,10 @@ public class GlobalExceptionHandling {
                 .status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(error);
     }
+
+    // =========================================================
+    // BAD REQUEST -> 400
+    // =========================================================
 
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponse> handleBadRequestException(
@@ -175,7 +181,7 @@ public class GlobalExceptionHandling {
     }
 
     // =========================================================
-    // SERVICE UNAVAILABLE -> 503 (e.g. n8n / Gemini integration unreachable)
+    // SERVICE UNAVAILABLE -> 503
     // =========================================================
 
     @ExceptionHandler(ServiceUnavailableException.class)
@@ -194,35 +200,39 @@ public class GlobalExceptionHandling {
     }
 
     // =========================================================
-    // RUNTIME EXCEPTION
+    // RUNTIME EXCEPTION -> 500
     // =========================================================
 
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ErrorResponse> handleRuntimeException(
             RuntimeException ex) {
 
+        log.error("Unhandled runtime exception", ex);
+
         ErrorResponse error = new ErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
-                ex.getMessage(),
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                "Something went wrong. Check server logs.",
                 LocalDateTime.now()
         );
 
         return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(error);
     }
 
     // =========================================================
-    // GENERAL EXCEPTION
+    // GENERAL EXCEPTION -> 500
     // =========================================================
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleException(
             Exception ex) {
 
+        log.error("Unhandled application exception", ex);
+
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                "Something went wrong",
+                "Something went wrong. Check server logs.",
                 LocalDateTime.now()
         );
 
