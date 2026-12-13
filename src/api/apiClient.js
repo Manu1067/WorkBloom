@@ -1,13 +1,38 @@
 
 /**
  * WorkBloom Centralized API Client
- * Intercepts, formats, and executes requests against the Spring Boot Backend.
+ *
+ * Production:
+ * React (Vercel) -> Spring Boot (Render) -> PostgreSQL (Neon)
  *
  * Local Docker:
  * Browser -> /spring-api -> Nginx -> Spring Boot -> PostgreSQL
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/spring-api';
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/spring-api')
+  .replace(/\/+$/, '');
+
+/**
+ * Normalize API paths.
+ * Automatically adds /api when missing.
+ * Avoids duplicate /api/api paths.
+ */
+const buildUrl = (endpoint) => {
+  if (endpoint.startsWith('http://') || endpoint.startsWith('https://')) {
+    return endpoint;
+  }
+
+  const path = endpoint.startsWith('/')
+    ? endpoint
+    : `/${endpoint}`;
+
+  const normalizedPath = path.startsWith('/api/')
+    || path === '/api'
+    ? path
+    : `/api${path}`;
+
+  return `${BASE_URL}${normalizedPath}`;
+};
 
 export class ApiError extends Error {
   constructor(message, status, data = null) {
@@ -18,29 +43,39 @@ export class ApiError extends Error {
   }
 }
 
-export const getToken = () => localStorage.getItem('workbloom_token');
-export const getEmployeeId = () => localStorage.getItem('workbloom_employee');
+export const getToken = () =>
+  localStorage.getItem('workbloom_token');
+
+export const getEmployeeId = () =>
+  localStorage.getItem('workbloom_employee');
 
 /**
- * Stores the REAL Employee ID resolved through GET /api/employees/me.
+ * Stores the actual Employee ID.
  */
 export const setEmployeeId = (employeeId) => {
   if (employeeId === null || employeeId === undefined) {
     localStorage.removeItem('workbloom_employee');
   } else {
-    localStorage.setItem('workbloom_employee', String(employeeId));
+    localStorage.setItem(
+      'workbloom_employee',
+      String(employeeId)
+    );
   }
 };
 
+/**
+ * Store authentication session.
+ */
 export const setSession = (payload) => {
-  const token = payload?.token || payload?.accessToken || payload?.jwt;
+  const token =
+    payload?.token ||
+    payload?.accessToken ||
+    payload?.jwt;
 
   if (token) {
     localStorage.setItem('workbloom_token', token);
   }
 
-  // Best-effort placeholder. AuthContext subsequently resolves
-  // and stores the actual Employee ID.
   const empId =
     payload?.employeeId ||
     payload?.id ||
@@ -48,21 +83,34 @@ export const setSession = (payload) => {
     payload?.user?.id;
 
   if (empId) {
-    localStorage.setItem('workbloom_employee', String(empId));
+    localStorage.setItem(
+      'workbloom_employee',
+      String(empId)
+    );
   }
 
   if (payload?.user) {
-    localStorage.setItem('workbloom_user', JSON.stringify(payload.user));
+    localStorage.setItem(
+      'workbloom_user',
+      JSON.stringify(payload.user)
+    );
   } else if (
     payload &&
     typeof payload === 'object' &&
     !payload.token &&
-    !payload.accessToken
+    !payload.accessToken &&
+    !payload.jwt
   ) {
-    localStorage.setItem('workbloom_user', JSON.stringify(payload));
+    localStorage.setItem(
+      'workbloom_user',
+      JSON.stringify(payload)
+    );
   }
 };
 
+/**
+ * Clear authentication session.
+ */
 export const clearSession = () => {
   localStorage.removeItem('workbloom_token');
   localStorage.removeItem('workbloom_employee');
@@ -70,20 +118,17 @@ export const clearSession = () => {
 };
 
 /**
- * Core HTTP Request Wrapper
+ * Core HTTP request wrapper.
  */
 export async function request(endpoint, options = {}) {
-  const url = endpoint.startsWith('http')
-    ? endpoint
-    : `${BASE_URL}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
+  const url = buildUrl(endpoint);
 
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
 
-  // FormData must not carry a JSON Content-Type.
-  // The browser automatically sets multipart boundaries.
+  // Let the browser set multipart boundaries for FormData.
   if (
     typeof FormData !== 'undefined' &&
     options.body instanceof FormData
@@ -105,6 +150,7 @@ export async function request(endpoint, options = {}) {
   if (
     options.body &&
     typeof options.body === 'object' &&
+    typeof FormData !== 'undefined' &&
     !(options.body instanceof FormData)
   ) {
     config.body = JSON.stringify(options.body);
@@ -112,7 +158,8 @@ export async function request(endpoint, options = {}) {
 
   try {
     const response = await fetch(url, config);
-    const contentType = response.headers.get('content-type') || '';
+    const contentType =
+      response.headers.get('content-type') || '';
 
     let data = null;
 
@@ -133,7 +180,8 @@ export async function request(endpoint, options = {}) {
 
       if (status === 401) {
         message =
-          data?.message || 'Session expired. Please sign in again.';
+          data?.message ||
+          'Session expired. Please sign in again.';
 
         clearSession();
 
@@ -146,7 +194,8 @@ export async function request(endpoint, options = {}) {
           'You do not have permission to access this resource.';
       } else if (status === 404) {
         message =
-          data?.message || 'Requested resource not found.';
+          data?.message ||
+          'Requested resource not found.';
       } else if (status === 409) {
         message =
           data?.message ||
@@ -165,22 +214,25 @@ export async function request(endpoint, options = {}) {
     }
 
     return data;
+
   } catch (error) {
     if (error instanceof ApiError) {
       throw error;
     }
 
     throw new ApiError(
-      error.message || 'Network error. Please check your connection.',
+      error.message ||
+      'Network error. Please check your connection.',
       0
     );
   }
 }
 
 /**
- * Centralized API methods
+ * Centralized API methods.
  */
 export const apiClient = {
+
   get: (endpoint, params = null, options = {}) => {
     let url = endpoint;
 

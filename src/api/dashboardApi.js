@@ -1,18 +1,20 @@
+
 import apiClient from './apiClient';
 
 export const dashboardApi = {
-  // Current user's own dashboard. The backend resolves the employee from
-  // the JWT (email -> Employee), so no id is sent or guessed client-side.
+  // Current employee dashboard
   getMyDashboard: () => {
-    return apiClient.get('/dashboard/employee/me');
+    return apiClient.get('/api/dashboard/employee/me');
   },
 
+  // Specific employee dashboard
   getEmployeeDashboard: (employeeId) => {
-    return apiClient.get(`/dashboard/employee/${employeeId}`);
+    return apiClient.get(`/api/dashboard/employee/${employeeId}`);
   },
 
+  // Admin dashboard
   getAdminDashboard: () => {
-    return apiClient.get('/dashboard/admin');
+    return apiClient.get('/api/dashboard/admin');
   },
 };
 
