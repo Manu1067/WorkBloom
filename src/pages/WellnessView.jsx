@@ -25,12 +25,12 @@ export function WellnessView({ user, navigate, onUserUpdate }) {
   const [moodSaving, setMoodSaving] = useState(false)
 
   // Wellness log state
-  const [overwhelmLevel, setOverwhelmLevel] = useState(3)
+ const [overwhelmLevel, setOverwhelmLevel] = useState(3)
   const [concentrationDifficulty, setConcentrationDifficulty] = useState(2)
-  const [energyLevel, setEnergyLevel] = useState(7)
-  const [motivationLevel, setMotivationLevel] = useState(8)
-  const [sleepQuality, setSleepQuality] = useState(7)
-  const [relaxationLevel, setRelaxationLevel] = useState(6)
+  const [energyLevel, setEnergyLevel] = useState(3)
+  const [motivationLevel, setMotivationLevel] = useState(3)
+  const [sleepQuality, setSleepQuality] = useState(3)
+  const [relaxationLevel, setRelaxationLevel] = useState(3)
   const [wellnessNote, setWellnessNote] = useState('')
   const [wellnessLogs, setWellnessLogs] = useState([])
   const [wellnessSaving, setWellnessSaving] = useState(false)
