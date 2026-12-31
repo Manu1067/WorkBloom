@@ -1,15 +1,15 @@
 import { useState } from 'react';
 
-import dashboardHero from '../images/dashboard_hero.png';
-import wellnessHero from '../images/wellness_hero.png';
-import learningHero from '../images/Learning_hero.png';
-import impactHero from '../images/impact_hero.png';
-import analyticsHero from '../images/Analytics_hero.png';
-import appreciationHero from '../images/Appreciation_hero.png';
-import communityHero from '../images/Community_hero.png';
-import buddyHero from '../images/buddy_hero.png';
-import clubsHero from '../images/clubsimage_hero.png';
-import eventsHero from '../images/Events_hero.png';
+import dashboardHero from '../images/dashboard_hero.webp';
+import wellnessHero from '../images/wellness_hero.webp';
+import learningHero from '../images/Learning_hero.webp';
+import impactHero from '../images/impact_hero.webp';
+import analyticsHero from '../images/Analytics_hero.webp';
+import appreciationHero from '../images/Appreciation_hero.webp';
+import communityHero from '../images/Community_hero.webp';
+import buddyHero from '../images/buddy_hero.webp';
+import clubsHero from '../images/clubsimage_hero.webp';
+import eventsHero from '../images/Events_hero.webp';
 
 /**
  * One place that maps each page to its supplied hero banner in src/images.
