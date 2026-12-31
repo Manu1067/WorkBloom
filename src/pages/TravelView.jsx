@@ -183,7 +183,7 @@ export function TravelView({ user, navigate }) {
 
     } catch (err) {
 
-      setError(err.message || 'Could not load travel data from the Spring Boot backend')
+      setError(err.message || 'Could not load travel data. Please try again.')
 
     } finally {
 
@@ -291,7 +291,7 @@ export function TravelView({ user, navigate }) {
 
       setRecommendations(Array.isArray(res) ? res : [])
 
-      addToast('Personalized sabbatical havens recommended! ✨')
+      addToast('Your recommendations are ready! ✨')
 
 
 
@@ -555,17 +555,16 @@ export function TravelView({ user, navigate }) {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
 
-          <p className="eyebrow" style={{ color: 'hsl(var(--sage-dark))', fontWeight: 600 }}>Signature Feature · Sabbatical & Rest</p>
+          <p className="eyebrow" style={{ color: 'hsl(var(--sage-dark))', fontWeight: 600 }}>Travel & Rest</p>
 
-          <span className="badge-pill badge-calm" style={{ fontSize: 10 }}>Powered by Spring Boot Travel Engine</span>
-
+         
         </div>
 
-        <h1 style={{ fontSize: 32, marginBottom: 8 }}>Restorative Travel & Sabbaticals</h1>
+        <h1 style={{ fontSize: 32, marginBottom: 8 }}>Find Your Next Break</h1>
 
         <p className="subtitle" style={{ maxWidth: 680, color: 'hsl(var(--ink) / 0.85)', lineHeight: 1.6 }}>
 
-          Discover biologically restorative sanctuaries tailored to your nervous-system state. Complete the questionnaire to receive ranked recommendations and optimize multi-destination itineraries.
+          Find places that match your mood and preferences. Answer a few questions to get ranked suggestions and plan a route between them.
 
         </p>
 
@@ -601,7 +600,7 @@ export function TravelView({ user, navigate }) {
 
             <span className="badge-pill badge-calm" style={{ fontWeight: 700 }}>
 
-              🌟 Personal Haven Match (Latest Mood & Preferences)
+              🌟 Your Top Match
 
             </span>
 
@@ -673,7 +672,7 @@ export function TravelView({ user, navigate }) {
 
         <p className="card-caption" style={{ margin: '0 0 20px', fontSize: 12, color: 'hsl(var(--muted))' }}>
 
-          Select your preferences to query the Spring Boot recommendation engine
+          Choose your preferences to get suggestions
 
         </p>
 
@@ -871,7 +870,7 @@ export function TravelView({ user, navigate }) {
 
         <section id="recommendations-section" style={{ marginBottom: 32 }}>
 
-          <h2 style={{ fontSize: 22, marginBottom: 16 }}>Ranked Sabbatical Recommendations</h2>
+          <h2 style={{ fontSize: 22, marginBottom: 16 }}>Recommended Places</h2>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
 
@@ -1193,7 +1192,7 @@ export function TravelView({ user, navigate }) {
 
             <h2 style={{ fontSize: 22, margin: 0 }}>Destination Catalog</h2>
 
-            <p style={{ margin: '2px 0 0', fontSize: 12, color: 'hsl(var(--muted))' }}>Explore all curated sanctuaries from Spring Boot</p>
+            <p style={{ margin: '2px 0 0', fontSize: 12, color: 'hsl(var(--muted))' }}>Browse all destinations</p>
 
           </div>
 
@@ -1412,7 +1411,7 @@ export function TravelView({ user, navigate }) {
 
             <div className="modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
 
-              <h2 style={{ margin: 0, fontSize: 20 }}>Sanctuary Details</h2>
+              <h2 style={{ margin: 0, fontSize: 20 }}>Destination Details</h2>
 
               <button className="modal-close-btn" onClick={() => setDetailModal(false)}>✕</button>
 
